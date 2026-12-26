@@ -6,21 +6,38 @@ A Chromium extension that unlocks exam pages only on sites you save.
 
 ## Features
 
-- **Copy & shortcuts** — a high-specificity stylesheet forces
-  `user-select: text` and a `MutationObserver` strips inline `user-select: none`.
-  Capture-phase listeners swallow blocking `copy`, `cut`, `paste`, `contextmenu`,
+- **Copy & shortcuts** — restores text selection, copy/cut/paste, right-click,
+  drag, `Ctrl+C/V/X/A`, `F12`, DevTools shortcuts, view-source, save, print,
+  and `PrintScreen`.
+  **How it works:** an injected high-specificity stylesheet forces
+  `user-select: text` on every element, and a `MutationObserver` strips inline
+  `user-select: none` rules as the page adds them. Capture-phase listeners on
+  `window` swallow blocking `copy`, `cut`, `paste`, `contextmenu`,
   `selectstart`, `dragstart`, right-click, paste-input, and shortcut events
   before the page's own handlers run.
-- **Fullscreen bypass** — replaces `requestFullscreen` / `exitFullscreen` and the
-  fullscreen state getters. The page sees a fake fullscreen element and receives
-  `fullscreenchange`, while the browser window stays normal.
-- **Always active window** — getters force `document.hidden` to `false`,
-  `visibilityState` to `"visible"`, and `hasFocus()` to `true`. Blocking
-  `visibilitychange`, `blur`, `focus`, and `mouseleave` events are swallowed so
-  the page keeps thinking it is active.
-- **Hide DevTools** — `outerWidth` and `outerHeight` getters return the current
-  `innerWidth` / `innerHeight`, so the outer/inner delta Azota checks stays at
-  zero even with the Gemini side panel or docked DevTools open.
+- **Fullscreen bypass** — the page believes it entered fullscreen while the
+  browser window stays normal.
+  **How it works:** `Element.requestFullscreen` / `exitFullscreen` (plus the
+  `webkit`/`moz`/`ms` variants) are replaced with wrappers that record a fake
+  fullscreen element, return a resolved promise, and dispatch synthetic
+  `fullscreenchange` events. The `fullscreenElement` and `fullscreenEnabled`
+  getters are overridden to report that fake state, and the real fullscreen
+  request is exited if one was active.
+- **Always active window** — the page always sees its tab as visible and
+  focused, even in the background.
+  **How it works:** getters on `Document.prototype` force `document.hidden` to
+  `false`, `visibilityState` to `"visible"`, and `hasFocus()` to `true`.
+  Capture-phase listeners swallow `visibilitychange`, `blur`, `focus`, and
+  `mouseleave` events from the page.
+- **Hide DevTools** — opening the Gemini side panel or docked DevTools does not
+  trigger the site's DevTools warning.
+  **How it works:** `window.outerWidth` and `window.outerHeight` getters return
+  the current `innerWidth` / `innerHeight`, so the outer/inner size difference
+  stays at zero and the page's detection check reads as normal.
+
+Everything lives in `page.js`, which runs in the page's main world at
+`document_start` before the site's scripts, in every frame. Settings and saved
+sites apply live through `content.js` without reloading.
 
 ## Install
 
