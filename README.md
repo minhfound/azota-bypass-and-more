@@ -2,17 +2,10 @@
 
 A Chromium extension that unlocks exam pages only on sites you save.
 
+![minhfound Exam Unlocker popup](screenshot.png)
+
 ## Features
 
-- **Saved-site selection** — press **Use this tab** to save the current site by
-  origin (`scheme + host + port`), so the Azota intro page and test page stay
-  enabled together. Saved sites persist across reloads, tab closes, and browser
-  restarts. Multiple sites can be saved; **Stop using this tab** removes one.
-  The popup shows the tab status: `Active`, `Off`, `Paused`, or `N/A`.
-- **Colored toolbar icon** — the `M` logo shows the current tab's state at a
-  glance: orange = `Active`, amber = `Paused`, slate grey = `Off` / unavailable.
-  The background worker updates the icon and tooltip per tab when its URL or
-  the saved-site list changes.
 - **Copy & shortcuts** — a high-specificity stylesheet forces
   `user-select: text` and a `MutationObserver` strips inline `user-select: none`.
   Capture-phase listeners swallow blocking `copy`, `cut`, `paste`, `contextmenu`,
@@ -28,9 +21,6 @@ A Chromium extension that unlocks exam pages only on sites you save.
 - **Hide DevTools** — `outerWidth` and `outerHeight` getters return the current
   `innerWidth` / `innerHeight`, so the outer/inner delta Azota checks stays at
   zero even with the Gemini side panel or docked DevTools open.
-- **Hardening** — everything starts off and is installed in the page's main
-  world at `document_start`, before page scripts run, in every frame. Settings
-  and saved sites apply live without reloading matching tabs.
 
 ## Install
 
