@@ -13,6 +13,9 @@
   } = globalThis.MinhfoundCommon;
 
   const inputs = Array.from(document.querySelectorAll('input[data-key]'));
+  const enabledInput = document.getElementById('enabled');
+  const master = document.getElementById('master');
+  const masterLabel = document.getElementById('masterLabel');
   const rows = Array.from(document.querySelectorAll('.row[data-feature]'));
   const statusText = document.getElementById('statusText');
   const foot = document.querySelector('.foot');
@@ -31,12 +34,6 @@
     }
 
     const enabled = state.enabled !== false;
-    for (const row of rows) {
-      const input = row.querySelector('input');
-      if (input) input.disabled = !enabled;
-      row.classList.toggle('is-muted', !enabled);
-      row.title = enabled ? (rowTips.get(row) || '') : 'Turn on Enabled first';
-    }
 
     const hasTab = !!(activeTab && typeof activeTab.id === 'number');
     const info = hasTab
@@ -45,6 +42,24 @@
     const supported = hasTab && info.code !== 'unavailable';
     const selected = supported && info.selected;
     const active = supported && info.active;
+
+    for (const row of rows) {
+      const input = row.querySelector('input');
+      const usable = enabled && supported;
+      if (input) input.disabled = !usable;
+      row.classList.toggle('is-muted', !usable);
+      row.title = !supported
+        ? 'Not available on this page'
+        : (enabled ? (rowTips.get(row) || '') : 'Turn on the master switch first');
+    }
+
+    // The master switch is global, but on pages the extension can't touch it
+    // would look like this tab is enabled, so show it as unavailable there.
+    master.classList.toggle('is-muted', !supported);
+    masterLabel.textContent = !supported ? 'N/A' : (enabled ? 'Enabled' : 'Paused');
+    master.title = supported ? 'Enable or pause everything' : 'Not available on this page';
+    enabledInput.disabled = !supported;
+    enabledInput.checked = supported && enabled;
 
     let title = 'Current tab';
     if (hasTab) {
