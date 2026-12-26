@@ -39,8 +39,10 @@ A Chromium extension that unlocks exam pages only on sites you save.
   difference stays at zero and the page's detection check reads as normal.
 
 Everything lives in `page.js`, which runs in the page's main world at
-`document_start` before the site's scripts, in every frame. Settings and saved
-sites apply live through `content.js` without reloading.
+`document_start` before the site's scripts, in every frame. Saving or removing
+a site, and switching **Enabled** / **Paused**, reloads the affected saved-site
+tabs automatically so changes start at `document_start`. Feature switches apply
+live through `content.js`.
 
 ## Install
 

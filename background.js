@@ -9,6 +9,7 @@ const {
   normalizeSettings,
   normalizeSelectedUrls,
   normalizeLegacyTabIds,
+  urlKey,
   tabUrl,
   tabState
 } = globalThis.MinhfoundCommon;
@@ -109,6 +110,36 @@ function notifyTab(tabId) {
   } catch (_) {}
 }
 
+// Reload tabs whose saved site changed state so the page starts clean from
+// document_start; no manual refresh needed after Use/Stop or Enabled/Paused.
+async function reloadTabsForSites(sites) {
+  if (!Array.isArray(sites) || !sites.length) return;
+  if (typeof chrome.tabs.reload !== 'function') return;
+  let tabs;
+  try {
+    tabs = await chrome.tabs.query({});
+  } catch (_) {
+    return;
+  }
+  const wanted = new Set(sites);
+  await Promise.all((tabs || []).map(async (tab) => {
+    if (!tab || typeof tab.id !== 'number') return;
+    if (!wanted.has(urlKey(tabUrl(tab)))) return;
+    try {
+      await settle(chrome.tabs.reload(tab.id));
+    } catch (_) {}
+  }));
+}
+
+function changedSites(oldValue, newValue) {
+  const before = normalizeSelectedUrls(oldValue);
+  const after = normalizeSelectedUrls(newValue);
+  const changed = [];
+  for (const key of after) if (!before.includes(key)) changed.push(key);
+  for (const key of before) if (!after.includes(key)) changed.push(key);
+  return changed;
+}
+
 async function migrateLegacySelection() {
   let stored;
   try {
@@ -185,8 +216,16 @@ chrome.runtime.onStartup.addListener(() => {
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
-  if (SELECTED_URLS_KEY in changes || 'enabled' in changes) {
+  if (SELECTED_URLS_KEY in changes) {
     refreshAllTabs().catch(() => {});
+    const sites = changedSites(changes[SELECTED_URLS_KEY].oldValue, changes[SELECTED_URLS_KEY].newValue);
+    reloadTabsForSites(sites).catch(() => {});
+  }
+  if ('enabled' in changes) {
+    refreshAllTabs().catch(() => {});
+    readState()
+      .then((state) => reloadTabsForSites(state.selectedUrls))
+      .catch(() => {});
   }
 });
 
